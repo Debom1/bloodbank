@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BloodNet — Blood Bank Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:      #C8102E;
+    --red-dark: #8B0A1F;
+    --red-soft: #f8e8eb;
+    --ink:      #1a1118;
+    --muted:    #6b5f68;
+    --border:   #e8e0e5;
+    --surface:  #faf8f9;
+    --white:    #ffffff;
+    --green:    #1a7a4a;
+    --amber:    #b45309;
+    --blue:     #1d4ed8;
+    --radius:   10px;
+    --shadow:   0 2px 12px rgba(26,17,24,0.08);
+    --shadow-lg:0 8px 32px rgba(26,17,24,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 230px;
+    min-height: 100vh;
+    background: var(--ink);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .logo-mark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-mark span { color: var(--red); }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; letter-spacing: 0.5px; }
+
+  nav { padding: 16px 0; flex: 1; }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.3);
+    padding: 12px 24px 6px;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 24px;
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 13.5px;
+    font-weight: 400;
+    border-left: 3px solid transparent;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--white); background: rgba(255,255,255,0.05); }
+
+  .nav-item.active {
+    color: var(--white);
+    background: rgba(200,16,46,0.18);
+    border-left-color: var(--red);
+    font-weight: 500;
+  }
+
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+  }
+
+  /* ── Main ── */
+  .main {
+    margin-left: 230px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .page-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--ink);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 18px;
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface); color: var(--ink); }
+  .btn-danger { background: #fee2e2; color: #991b1b; }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-success { background: #dcfce7; color: #15803d; }
+  .btn-success:hover { background: #bbf7d0; }
+  .btn-blue { background: #dbeafe; color: #1e40af; }
+  .btn-blue:hover { background: #bfdbfe; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* ── Cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 36px; color: var(--ink); margin: 6px 0 2px; line-height: 1; }
+  .stat-sub   { font-size: 12px; color: var(--muted); }
+  .stat-card.alert { border-color: #fecaca; background: #fff5f5; }
+  .stat-card.alert .stat-value { color: var(--red); }
+
+  /* ── Two-col grid ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title { font-weight: 600; font-size: 14px; }
+  .card-body  { padding: 16px 20px; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface); }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .badge-green  { background: #dcfce7; color: #15803d; }
+  .badge-red    { background: #fee2e2; color: #991b1b; }
+  .badge-amber  { background: #fef9c3; color: #854d0e; }
+  .badge-blue   { background: #dbeafe; color: #1e40af; }
+  .badge-gray   { background: #f1f5f9; color: #64748b; }
+
+  /* ── Blood type pills ── */
+  .bt {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--red-soft);
+    color: var(--red-dark);
+    font-family: 'DM Serif Display', serif;
+  }
+
+  /* ── Inventory bars ── */
+  .inv-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .inv-row:last-child { border-bottom: none; }
+  .inv-label { width: 42px; font-weight: 700; font-family: 'DM Serif Display', serif; color: var(--red-dark); font-size: 15px; }
+  .inv-bar-wrap { flex: 1; background: var(--surface); border-radius: 99px; height: 8px; overflow: hidden; }
+  .inv-bar { height: 100%; border-radius: 99px; background: var(--red); transition: width 0.6s ease; }
+  .inv-bar.low { background: #f97316; }
+  .inv-bar.critical { background: #ef4444; }
+  .inv-count { font-size: 13px; font-weight: 600; color: var(--ink); width: 32px; text-align: right; }
+
+  /* ── Search bar ── */
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  input, select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--red); }
+  input[type="search"] { min-width: 220px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,17,24,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 14px;
+    width: 520px;
+    max-width: 95vw;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--muted); line-height: 1; }
+  .modal-body  { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  input, select, textarea { width: 100%; }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* Patient search inside modal */
+  .patient-search-wrap { position: relative; }
+  .patient-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 300;
+    box-shadow: var(--shadow);
+  }
+  .patient-dropdown.open { display: block; }
+  .patient-option {
+    padding: 9px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .patient-option:last-child { border-bottom: none; }
+  .patient-option:hover { background: var(--surface); }
+  .patient-option-name { font-weight: 500; }
+  .patient-option-meta { font-size: 11px; color: var(--muted); }
+
+  /* Selected patient chip */
+  .patient-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--red-soft);
+    border: 1px solid #f0c8d2;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .patient-chip-name { font-weight: 600; color: var(--red-dark); }
+  .patient-chip-meta { font-size: 11px; color: var(--muted); }
+  .patient-chip-clear { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 0 0 8px; }
+
+  /* ── Toast ── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    padding: 12px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.2s ease;
+    min-width: 220px;
+  }
+  .toast-success { background: #166534; color: #fff; }
+  .toast-error   { background: #991b1b; color: #fff; }
+
+  /* ── Page sections ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Loading ── */
+  .loading { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  /* ── Urgency tag ── */
+  .urg-critical { color: #991b1b; font-weight: 700; }
+  .urg-urgent   { color: #92400e; font-weight: 600; }
+  .urg-normal   { color: var(--muted); }
+
+  /* ── Status change dropdown inline ── */
+  .status-select {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--white);
+    cursor: pointer;
+  }
+
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════ SIDEBAR ════════════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Blood<span>Net</span></div>
+    <div class="logo-sub">Donor Network Manager</div>
+  </div>
+  <nav>
+    <div class="nav-section-label">Main</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-section-label">Records</div>
+    <div class="nav-item" data-page="donors">
+      <span class="nav-icon">🧑‍🤝‍🧑</span> Donors
+    </div>
+    <div class="nav-item" data-page="donations">
+      <span class="nav-icon">🩸</span> Donations
+    </div>
+    <div class="nav-item" data-page="patients">
+      <span class="nav-icon">🏨</span> Patients
+    </div>
+    <div class="nav-item" data-page="requests">
+      <span class="nav-icon">📋</span> Blood Requests
+    </div>
+    <div class="nav-item" data-page="hospitals">
+      <span class="nav-icon">🏥</span> Hospitals
+    </div>
+  </nav>
+  <div class="sidebar-footer">DBMS Project · PostgreSQL</div>
+</aside>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="topbarTitle">Dashboard</div>
+    <button class="btn btn-primary" id="topbarAction" style="display:none" onclick="openAddModal()">
+      + Add New
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD ── -->
+    <section class="page active" id="page-dashboard">
+      <div class="stat-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-label">Total Donors</div><div class="stat-value" id="s-donors">—</div><div class="stat-sub" id="s-eligible">— eligible</div></div>
+        <div class="stat-card"><div class="stat-label">Units Available</div><div class="stat-value" id="s-units">—</div><div class="stat-sub" id="s-wasted">— wasted</div></div>
+        <div class="stat-card alert"><div class="stat-label">Pending Requests</div><div class="stat-value" id="s-pending">—</div><div class="stat-sub" id="s-critical">— critical</div></div>
+        <div class="stat-card"><div class="stat-label">Donations (30d)</div><div class="stat-value" id="s-donations">—</div><div class="stat-sub">last 30 days</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">🩸 Blood Inventory</span><span style="font-size:11px;color:var(--muted)">Available units</span></div>
+          <div class="card-body" id="inventoryList"><div class="loading">Loading…</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">⚠️ Critical Requests</span></div>
+          <div class="card-body" id="criticalList" style="padding:0"><div class="loading">Loading…</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">⏰ Units Expiring in 7 Days</span></div>
+        <div class="table-wrap" id="expiringTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+    <!-- ── DONORS ── -->
+    <section class="page" id="page-donors">
+      <div class="search-bar">
+        <input type="search" id="donorSearch" placeholder="Search by name or phone…" oninput="debounce(loadDonors,400)()">
+        <select id="donorBloodFilter" onchange="loadDonors()">
+          <option value="">All Blood Types</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <select id="donorEligibleFilter" onchange="loadDonors()">
+          <option value="">All</option>
+          <option value="true">Eligible Only</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="donorTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+    <!-- ── DONATIONS ── -->
+    <section class="page" id="page-donations">
+      <div class="card">
+        <div class="table-wrap" id="donationTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+    <!-- ── PATIENTS ── -->
+    <section class="page" id="page-patients">
+      <div class="search-bar">
+        <input type="search" id="patientSearch" placeholder="Search by name or phone…" oninput="debounce(loadPatients,400)()">
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="patientTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+    <!-- ── REQUESTS ── -->
+    <section class="page" id="page-requests">
+      <div class="search-bar">
+        <select id="reqStatusFilter" onchange="loadRequests()">
+          <option value="">All Statuses</option>
+          <option>Pending</option><option>Fulfilled</option>
+          <option>Partially Fulfilled</option><option>Cancelled</option>
+        </select>
+        <select id="reqUrgencyFilter" onchange="loadRequests()">
+          <option value="">All Urgency</option>
+          <option>Critical</option><option>Urgent</option><option>Normal</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="requestTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+    <!-- ── HOSPITALS ── -->
+    <section class="page" id="page-hospitals">
+      <div class="card">
+        <div class="table-wrap" id="hospitalTable"><div class="loading">Loading…</div></div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- Donor Modal -->
+<div class="modal-overlay" id="modalDonor">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="donorModalTitle">Register Donor</div>
+      <button class="modal-close" onclick="closeModal('modalDonor')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Full Name *</label><input id="d_name" placeholder="e.g. Amit Kumar"></div>
+        <div class="form-group"><label class="form-label">Date of Birth *</label><input type="date" id="d_dob"></div>
+        <div class="form-group"><label class="form-label">Gender *</label>
+          <select id="d_gender"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Blood Type *</label>
+          <select id="d_blood">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Weight (kg) *</label><input type="number" id="d_weight" placeholder="≥ 50 kg" min="50"></div>
+        <div class="form-group"><label class="form-label">Phone *</label><input id="d_phone" placeholder="10-digit number"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="d_email" placeholder="optional"></div>
+        <div class="form-group"><label class="form-label">City</label><input id="d_city" placeholder="e.g. Lucknow"></div>
+        <div class="form-group full"><label class="form-label">Address</label><textarea id="d_address" rows="2" placeholder="Street address"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalDonor')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDonor()">Register Donor</button>
+    </div>
+  </div>
+</div>
+
+<!-- Donation Modal -->
+<div class="modal-overlay" id="modalDonation">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Record Donation</div>
+      <button class="modal-close" onclick="closeModal('modalDonation')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label">Donor ID *</label>
+          <input type="number" id="dn_donor" placeholder="Enter donor ID (see # in Donors page)">
+          <span style="font-size:11px;color:var(--muted);margin-top:3px">
+            ℹ️ After recording, <strong>Last Donation</strong> date updates automatically and the donor is marked <strong>Ineligible</strong> for 56 days — no manual input needed.
+          </span>
+        </div>
+        <div class="form-group"><label class="form-label">Hospital *</label>
+          <select id="dn_hospital"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Staff ID</label><input type="number" id="dn_staff" placeholder="optional"></div>
+        <div class="form-group"><label class="form-label">Volume (ml)</label><input type="number" id="dn_volume" value="450" min="350" max="550"></div>
+        <div class="form-group"><label class="form-label">Hemoglobin (g/dL) *</label><input type="number" id="dn_hb" placeholder="e.g. 14.5" step="0.1" min="12.5"></div>
+        <div class="form-group"><label class="form-label">Blood Pressure</label><input id="dn_bp" placeholder="e.g. 120/80"></div>
+        <div class="form-group full"><label class="form-label">Component</label>
+          <select id="dn_component">
+            <option>Whole Blood</option><option>RBC</option><option>Plasma</option>
+            <option>Platelets</option><option>Cryoprecipitate</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalDonation')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDonation()">Record Donation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Patient Modal -->
+<div class="modal-overlay" id="modalPatient">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="patientModalTitle">Register Patient</div>
+      <button class="modal-close" onclick="closeModal('modalPatient')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Full Name *</label><input id="pt_name" placeholder="e.g. Ramesh Gupta"></div>
+        <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" id="pt_dob"></div>
+        <div class="form-group"><label class="form-label">Gender</label>
+          <select id="pt_gender"><option value="">— Select —</option><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Blood Type</label>
+          <select id="pt_blood">
+            <option value="">— Unknown —</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Phone</label><input id="pt_phone" placeholder="10-digit number"></div>
+        <div class="form-group"><label class="form-label">Hospital</label>
+          <select id="pt_hospital"><option value="">— Select Hospital —</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Admission Date</label><input type="date" id="pt_admitted"></div>
+        <div class="form-group full"><label class="form-label">Diagnosis / Reason</label><textarea id="pt_diagnosis" rows="2" placeholder="e.g. Post-operative, Thalassemia, Road accident…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalPatient')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- Request Modal -->
+<div class="modal-overlay" id="modalRequest">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Blood Request</div>
+      <button class="modal-close" onclick="closeModal('modalRequest')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <!-- Patient search -->
+        <div class="form-group full">
+          <label class="form-label">Patient *</label>
+          <div id="rq_patient_chip" style="display:none" class="patient-chip">
+            <div>
+              <div class="patient-chip-name" id="rq_chip_name"></div>
+              <div class="patient-chip-meta" id="rq_chip_meta"></div>
+            </div>
+            <button class="patient-chip-clear" onclick="clearPatientSelection()" title="Change patient">×</button>
+          </div>
+          <div id="rq_patient_search_wrap" class="patient-search-wrap">
+            <input id="rq_patient_search" placeholder="Type patient name to search…" autocomplete="off"
+                   oninput="searchPatients(this.value)" onfocus="searchPatients(this.value)">
+            <div class="patient-dropdown" id="rq_patient_dropdown"></div>
+          </div>
+          <input type="hidden" id="rq_patient">
+        </div>
+
+        <div class="form-group"><label class="form-label">Hospital *</label><select id="rq_hospital"></select></div>
+        <div class="form-group"><label class="form-label">Staff ID</label><input type="number" id="rq_staff" placeholder="optional"></div>
+        <div class="form-group"><label class="form-label">Blood Type *</label>
+          <select id="rq_blood">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Component</label>
+          <select id="rq_component">
+            <option>Whole Blood</option><option>RBC</option><option>Plasma</option>
+            <option>Platelets</option><option>Cryoprecipitate</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Units Needed</label><input type="number" id="rq_units" value="1" min="1"></div>
+        <div class="form-group full"><label class="form-label">Urgency</label>
+          <select id="rq_urgency">
+            <option>Normal</option><option>Urgent</option><option>Critical</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalRequest')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRequest()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Status Modal -->
+<div class="modal-overlay" id="modalStatus">
+  <div class="modal" style="width:360px">
+    <div class="modal-header">
+      <div class="modal-title">Change Request Status</div>
+      <button class="modal-close" onclick="closeModal('modalStatus')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+        Request <strong id="statusRequestId"></strong> — 
+        Current: <span id="statusCurrent" style="font-weight:600"></span>
+      </p>
+      <div class="form-group">
+        <label class="form-label">New Status</label>
+        <select id="statusNewValue">
+          <option value="Pending">Pending</option>
+          <option value="Partially Fulfilled">Partially Fulfilled</option>
+          <option value="Fulfilled">Fulfilled</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalStatus')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmStatusChange()">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hospital Modal -->
+<div class="modal-overlay" id="modalHospital">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="hospitalModalTitle">Add Hospital</div>
+      <button class="modal-close" onclick="closeModal('modalHospital')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Hospital Name *</label><input id="h_name" placeholder="e.g. KGMU Blood Bank"></div>
+        <div class="form-group"><label class="form-label">City *</label><input id="h_city" placeholder="Lucknow"></div>
+        <div class="form-group"><label class="form-label">State</label><input id="h_state" value="Uttar Pradesh"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input id="h_phone" placeholder="0522-XXXXXXX"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="h_email" placeholder="bloodbank@hospital.in"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalHospital')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveHospital()">Save Hospital</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let currentPage = 'dashboard';
+let editingId   = null;
+let hospitals   = [];
+let patients    = [];          // cached for dropdown
+let statusEditId = null;       // request being status-edited
+
+// ════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.page));
+});
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.page === page));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+
+  const titles = { dashboard:'Dashboard', donors:'Donors', donations:'Donations',
+                   patients:'Patients', requests:'Blood Requests', hospitals:'Hospitals' };
+  document.getElementById('topbarTitle').textContent = titles[page];
+
+  const btn = document.getElementById('topbarAction');
+  btn.style.display = page === 'dashboard' ? 'none' : 'inline-flex';
+  const labels = { donors:'+ Register Donor', donations:'+ Record Donation',
+                   patients:'+ Add Patient', requests:'+ New Request', hospitals:'+ Add Hospital' };
+  btn.textContent = labels[page] || '';
+
+  loadPage(page);
+}
+
+function loadPage(page) {
+  if (page === 'dashboard')  loadDashboard();
+  if (page === 'donors')     loadDonors();
+  if (page === 'donations')  loadDonations();
+  if (page === 'patients')   loadPatients();
+  if (page === 'requests')   loadRequests();
+  if (page === 'hospitals')  loadHospitals();
+}
+
+function openAddModal() {
+  editingId = null;
+  if (currentPage === 'donors')    { resetForm(['d_name','d_dob','d_gender','d_blood','d_weight','d_phone','d_email','d_city','d_address']); document.getElementById('donorModalTitle').textContent='Register Donor'; openModal('modalDonor'); }
+  if (currentPage === 'donations') { populateHospitalSelects(); openModal('modalDonation'); }
+  if (currentPage === 'patients')  { resetForm(['pt_name','pt_dob','pt_gender','pt_blood','pt_phone','pt_admitted','pt_diagnosis']); populatePatientHospitalSelect(); document.getElementById('patientModalTitle').textContent='Add Patient'; openModal('modalPatient'); }
+  if (currentPage === 'requests')  { populateHospitalSelects(); clearPatientSelection(); openModal('modalRequest'); }
+  if (currentPage === 'hospitals') { resetForm(['h_name','h_city','h_state','h_phone','h_email']); document.getElementById('h_state').value='Uttar Pradesh'; document.getElementById('hospitalModalTitle').textContent='Add Hospital'; openModal('modalHospital'); }
+}
+
+// ════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════
+async function loadDashboard() {
+  const [stats, inv, critical, expiring] = await Promise.all([
+    api('/api/dashboard/stats'),
+    api('/api/dashboard/inventory'),
+    api('/api/dashboard/critical'),
+    api('/api/dashboard/expiring'),
+  ]);
+
+  document.getElementById('s-donors').textContent    = stats.donors?.total ?? '—';
+  document.getElementById('s-eligible').textContent  = (stats.donors?.eligible ?? '—') + ' eligible';
+  document.getElementById('s-units').textContent     = stats.units?.available ?? '—';
+  document.getElementById('s-wasted').textContent    = (stats.units?.wasted ?? '—') + ' wasted';
+  document.getElementById('s-pending').textContent   = stats.requests?.pending ?? '—';
+  document.getElementById('s-critical').textContent  = (stats.requests?.critical ?? '—') + ' critical';
+  document.getElementById('s-donations').textContent = stats.donations?.total ?? '—';
+
+  const maxUnits = Math.max(...inv.map(r => +r.available_units), 1);
+  document.getElementById('inventoryList').innerHTML = inv.length ? inv.map(r => {
+    const pct = Math.max(4, (+r.available_units / maxUnits) * 100);
+    const cls = r.available_units < 5 ? 'critical' : r.available_units < 10 ? 'low' : '';
+    return `<div class="inv-row">
+      <span class="inv-label">${r.blood_type}</span>
+      <div class="inv-bar-wrap"><div class="inv-bar ${cls}" style="width:${pct}%"></div></div>
+      <span class="inv-count">${r.available_units}</span>
+    </div>`;
+  }).join('') : '<div class="empty">No units in stock</div>';
+
+  document.getElementById('criticalList').innerHTML = critical.length
+    ? `<table><thead><tr><th>Patient</th><th>Blood</th><th>Urgency</th><th>Hrs Pending</th></tr></thead><tbody>
+        ${critical.map(r => `<tr>
+          <td>${r.patient}</td>
+          <td><span class="bt">${r.blood_type_needed}</span></td>
+          <td class="urg-${r.urgency.toLowerCase()}">${r.urgency}</td>
+          <td>${(+r.hours_pending).toFixed(1)}h</td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:30px"><div class="empty-icon">✅</div>No critical requests</div>';
+
+  document.getElementById('expiringTable').innerHTML = expiring.length
+    ? `<table><thead><tr><th>Bag Serial</th><th>Blood Type</th><th>Component</th><th>Expires</th><th>Days Left</th><th>Hospital</th></tr></thead><tbody>
+        ${expiring.map(r => `<tr>
+          <td style="font-family:monospace;font-size:12px">${r.bag_serial}</td>
+          <td><span class="bt">${r.blood_type}</span></td>
+          <td>${r.component}</td>
+          <td>${fmtDate(r.expiry_date)}</td>
+          <td><span class="badge ${r.days_left <= 1 ? 'badge-red' : 'badge-amber'}">${r.days_left}d</span></td>
+          <td>${r.hospital}</td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:30px"><div class="empty-icon">👍</div>No units expiring soon</div>';
+}
+
+// ════════════════════════════════════════════
+//  DONORS
+// ════════════════════════════════════════════
+async function loadDonors() {
+  const search   = document.getElementById('donorSearch').value;
+  const blood    = document.getElementById('donorBloodFilter').value;
+  const eligible = document.getElementById('donorEligibleFilter').value;
+  const params   = new URLSearchParams();
+  if (search)   params.set('search', search);
+  if (blood)    params.set('blood_type', blood);
+  if (eligible) params.set('eligible', eligible);
+
+  const donors = await api('/api/donors?' + params);
+
+  document.getElementById('donorTable').innerHTML = donors.length
+    ? `<table><thead><tr><th>#</th><th>Name</th><th>Age</th><th>Blood</th><th>Phone</th><th>City</th><th>Eligible</th><th>Last Donation</th><th>Next Eligible</th><th>Actions</th></tr></thead><tbody>
+        ${donors.map((d, i) => `<tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td><strong>${d.full_name}</strong></td>
+          <td>${d.age}</td>
+          <td><span class="bt">${d.blood_type}</span></td>
+          <td>${d.phone}</td>
+          <td>${d.city || '—'}</td>
+          <td><span class="badge ${d.is_eligible ? 'badge-green' : 'badge-red'}">${d.is_eligible ? 'Eligible' : 'Ineligible'}</span></td>
+          <td>${d.last_donation ? fmtDate(d.last_donation) : '—'}</td>
+          <td>${d.next_eligible ? fmtDate(d.next_eligible) : 'Now'}</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="editDonor(${d.donor_id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteDonor(${d.donor_id})">Del</button>
+          </td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:40px"><div class="empty-icon">🧑‍🤝‍🧑</div><p>No donors found</p></div>';
+}
+
+async function editDonor(id) {
+  const d = await api('/api/donors/' + id);
+  editingId = id;
+  document.getElementById('donorModalTitle').textContent = 'Edit Donor';
+  setVal({ d_name: d.full_name, d_dob: d.dob?.slice(0,10), d_gender: d.gender,
+           d_phone: d.phone, d_email: d.email, d_city: d.city,
+           d_weight: d.weight_kg, d_address: d.address });
+  openModal('modalDonor');
+}
+
+async function saveDonor() {
+  const body = {
+    full_name: g('d_name'), dob: g('d_dob'), gender: g('d_gender'),
+    blood_type: g('d_blood'), phone: g('d_phone'), email: g('d_email'),
+    address: g('d_address'), city: g('d_city'), weight_kg: g('d_weight'),
+  };
+  if (!body.full_name || !body.dob || !body.phone) return toast('Fill required fields', 'error');
+  if (editingId) {
+    await apiPost('/api/donors/' + editingId, body, 'PUT');
+  } else {
+    await apiPost('/api/donors', body);
+  }
+  closeModal('modalDonor');
+  loadDonors();
+}
+
+async function deleteDonor(id) {
+  if (!confirm('Delete this donor?')) return;
+  await apiPost('/api/donors/' + id, {}, 'DELETE');
+  loadDonors();
+}
+
+// ════════════════════════════════════════════
+//  DONATIONS
+// ════════════════════════════════════════════
+async function loadDonations() {
+  const rows = await api('/api/donations');
+  document.getElementById('donationTable').innerHTML = rows.length
+    ? `<table><thead><tr><th>#</th><th>Date</th><th>Donor</th><th>Blood</th><th>Component</th><th>Volume</th><th>Hb</th><th>Hospital</th><th>Unit Status</th><th>Actions</th></tr></thead><tbody>
+        ${rows.map((r, i) => `<tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td>${fmtDate(r.donation_date)}</td>
+          <td><strong>${r.donor_name}</strong></td>
+          <td><span class="bt">${r.blood_type}</span></td>
+          <td>${r.component || 'Whole Blood'}</td>
+          <td>${r.volume_ml} ml</td>
+          <td>${r.hemoglobin_g || '—'}</td>
+          <td>${r.hospital}</td>
+          <td><span class="badge ${statusBadge(r.unit_status)}">${r.unit_status || '—'}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteDonation(${r.donation_id})">Del</button></td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:40px"><div class="empty-icon">🩸</div><p>No donations recorded</p></div>';
+}
+
+async function saveDonation() {
+  const body = {
+    donor_id: g('dn_donor'), hospital_id: g('dn_hospital'), staff_id: g('dn_staff'),
+    volume_ml: g('dn_volume'), hemoglobin_g: g('dn_hb'),
+    blood_pressure: g('dn_bp'), component: g('dn_component'),
+  };
+  if (!body.donor_id || !body.hospital_id || !body.hemoglobin_g)
+    return toast('Fill required fields', 'error');
+  await apiPost('/api/donations', body);
+  closeModal('modalDonation');
+  loadDonations();
+}
+
+async function deleteDonation(id) {
+  if (!confirm('Delete this donation record?')) return;
+  await apiPost('/api/donations/' + id, {}, 'DELETE');
+  loadDonations();
+}
+
+// ════════════════════════════════════════════
+//  PATIENTS
+// ════════════════════════════════════════════
+async function loadPatients() {
+  const search = document.getElementById('patientSearch').value;
+  const params = new URLSearchParams();
+  if (search) params.set('search', search);
+
+  const rows = await api('/api/patients?' + params);
+  // Cache patients for request dropdown
+  patients = rows;
+
+  document.getElementById('patientTable').innerHTML = rows.length
+    ? `<table><thead><tr><th>#</th><th>Name</th><th>Age</th><th>Blood</th><th>Phone</th><th>Hospital</th><th>Admitted</th><th>Diagnosis</th><th>Actions</th></tr></thead><tbody>
+        ${rows.map((p, i) => `<tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td><strong>${p.full_name}</strong></td>
+          <td>${p.age ?? '—'}</td>
+          <td>${p.blood_type ? `<span class="bt">${p.blood_type}</span>` : '—'}</td>
+          <td>${p.phone || '—'}</td>
+          <td>${p.hospital || '—'}</td>
+          <td>${p.admitted_on ? fmtDate(p.admitted_on) : '—'}</td>
+          <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.diagnosis || '—'}</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="editPatient(${p.patient_id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.patient_id})">Del</button>
+          </td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:40px"><div class="empty-icon">🏨</div><p>No patients found</p></div>';
+}
+
+async function editPatient(id) {
+  const p = await api('/api/patients/' + id);
+  editingId = id;
+  document.getElementById('patientModalTitle').textContent = 'Edit Patient';
+  await populatePatientHospitalSelect();
+  setVal({
+    pt_name: p.full_name, pt_dob: p.dob?.slice(0,10),
+    pt_gender: p.gender, pt_phone: p.phone,
+    pt_hospital: p.hospital_id, pt_admitted: p.admitted_on?.slice(0,10),
+    pt_diagnosis: p.diagnosis
+  });
+  openModal('modalPatient');
+}
+
+async function savePatient() {
+  const body = {
+    full_name: g('pt_name'), dob: g('pt_dob'), gender: g('pt_gender'),
+    blood_type: g('pt_blood'), phone: g('pt_phone'),
+    hospital_id: g('pt_hospital'), admitted_on: g('pt_admitted'),
+    diagnosis: g('pt_diagnosis'),
+  };
+  if (!body.full_name) return toast('Patient name is required', 'error');
+  if (editingId) {
+    await apiPost('/api/patients/' + editingId, body, 'PUT');
+  } else {
+    await apiPost('/api/patients', body);
+  }
+  closeModal('modalPatient');
+  loadPatients();
+}
+
+async function deletePatient(id) {
+  if (!confirm('Delete this patient? This will fail if they have blood requests.')) return;
+  await apiPost('/api/patients/' + id, {}, 'DELETE');
+  loadPatients();
+}
+
+// ════════════════════════════════════════════
+//  PATIENT SEARCH IN REQUEST MODAL
+// ════════════════════════════════════════════
+let patientSearchTimeout = null;
+
+async function searchPatients(query) {
+  clearTimeout(patientSearchTimeout);
+  const dropdown = document.getElementById('rq_patient_dropdown');
+
+  if (!query || query.length < 1) {
+    // Show all patients if empty
+    const all = patients.length ? patients : await api('/api/patients');
+    if (!patients.length) patients = all;
+    renderPatientDropdown(all);
+    return;
+  }
+
+  patientSearchTimeout = setTimeout(async () => {
+    const results = await api('/api/patients?search=' + encodeURIComponent(query));
+    renderPatientDropdown(results);
+  }, 200);
+}
+
+function renderPatientDropdown(list) {
+  const dropdown = document.getElementById('rq_patient_dropdown');
+  if (!list.length) {
+    dropdown.innerHTML = '<div class="patient-option" style="color:var(--muted)">No patients found — add one in the Patients section</div>';
+  } else {
+    dropdown.innerHTML = list.map(p => `
+      <div class="patient-option" onclick="selectPatient(${p.patient_id}, '${escapeHtml(p.full_name)}', '${p.blood_type || 'Unknown'}', '${escapeHtml(p.hospital || '')}')">
+        <span class="patient-option-name">${p.full_name}</span>
+        <span class="patient-option-meta">${p.blood_type ? `<span class="bt" style="font-size:10px">${p.blood_type}</span>` : ''} ${p.hospital || ''}</span>
+      </div>`).join('');
+  }
+  dropdown.classList.add('open');
+}
+
+function selectPatient(id, name, blood, hospital) {
+  document.getElementById('rq_patient').value = id;
+  document.getElementById('rq_chip_name').textContent = name;
+  document.getElementById('rq_chip_meta').textContent = `${blood} · ${hospital}`;
+  document.getElementById('rq_patient_chip').style.display = 'flex';
+  document.getElementById('rq_patient_search_wrap').style.display = 'none';
+  document.getElementById('rq_patient_dropdown').classList.remove('open');
+
+  // Auto-fill blood type from patient
+  if (blood && blood !== 'Unknown') {
+    document.getElementById('rq_blood').value = blood;
+  }
+}
+
+function clearPatientSelection() {
+  document.getElementById('rq_patient').value = '';
+  document.getElementById('rq_patient_search').value = '';
+  document.getElementById('rq_patient_chip').style.display = 'none';
+  document.getElementById('rq_patient_search_wrap').style.display = 'block';
+  document.getElementById('rq_patient_dropdown').classList.remove('open');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('.patient-search-wrap') && !e.target.closest('.patient-chip')) {
+    document.getElementById('rq_patient_dropdown')?.classList.remove('open');
+  }
+});
+
+// ════════════════════════════════════════════
+//  REQUESTS
+// ════════════════════════════════════════════
+async function loadRequests() {
+  const status  = document.getElementById('reqStatusFilter').value;
+  const urgency = document.getElementById('reqUrgencyFilter').value;
+  const params  = new URLSearchParams();
+  if (status)  params.set('status', status);
+  if (urgency) params.set('urgency', urgency);
+
+  const rows = await api('/api/requests?' + params);
+  document.getElementById('requestTable').innerHTML = rows.length
+    ? `<table><thead><tr><th>#</th><th>Date</th><th>Patient</th><th>Blood</th><th>Component</th><th>Units</th><th>Urgency</th><th>Status</th><th>Hospital</th><th>Actions</th></tr></thead><tbody>
+        ${rows.map((r, i) => `<tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td>${fmtDate(r.request_date)}</td>
+          <td><strong>${r.patient_name}</strong></td>
+          <td><span class="bt">${r.blood_type}</span></td>
+          <td>${r.component}</td>
+          <td>${r.units_needed}</td>
+          <td class="urg-${r.urgency.toLowerCase()}">${r.urgency}</td>
+          <td><span class="badge ${statusBadge(r.status)}">${r.status}</span></td>
+          <td>${r.hospital}</td>
+          <td style="display:flex;gap:6px;align-items:center">
+            <button class="btn btn-blue btn-sm" onclick="openStatusModal(${r.request_id}, '${r.status}')">Status</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRequest(${r.request_id})">Del</button>
+          </td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:40px"><div class="empty-icon">📋</div><p>No requests found</p></div>';
+}
+
+function openStatusModal(id, currentStatus) {
+  statusEditId = id;
+  document.getElementById('statusRequestId').textContent = '#' + id;
+  document.getElementById('statusCurrent').textContent   = currentStatus;
+  document.getElementById('statusNewValue').value        = currentStatus;
+  openModal('modalStatus');
+}
+
+async function confirmStatusChange() {
+  const newStatus = document.getElementById('statusNewValue').value;
+  await apiPost('/api/requests/' + statusEditId, { status: newStatus }, 'PUT');
+  closeModal('modalStatus');
+  loadRequests();
+}
+
+async function saveRequest() {
+  const patientId = document.getElementById('rq_patient').value;
+  if (!patientId) return toast('Please select a patient', 'error');
+
+  const body = {
+    patient_id: patientId,
+    hospital_id: g('rq_hospital'), staff_id: g('rq_staff'),
+    blood_type: g('rq_blood'), component: g('rq_component'),
+    units_needed: g('rq_units'), urgency: g('rq_urgency'),
+  };
+  if (!body.hospital_id) return toast('Please select a hospital', 'error');
+  await apiPost('/api/requests', body);
+  closeModal('modalRequest');
+  loadRequests();
+}
+
+async function deleteRequest(id) {
+  if (!confirm('Delete this request?')) return;
+  await apiPost('/api/requests/' + id, {}, 'DELETE');
+  loadRequests();
+}
+
+// ════════════════════════════════════════════
+//  HOSPITALS
+// ════════════════════════════════════════════
+async function loadHospitals() {
+  hospitals = await api('/api/hospitals');
+  document.getElementById('hospitalTable').innerHTML = hospitals.length
+    ? `<table><thead><tr><th>#</th><th>Name</th><th>City</th><th>State</th><th>Phone</th><th>Donations</th><th>Requests</th><th>Actions</th></tr></thead><tbody>
+        ${hospitals.map((h, i) => `<tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td><strong>${h.name}</strong></td>
+          <td>${h.city}</td>
+          <td>${h.state}</td>
+          <td>${h.contact_phone || '—'}</td>
+          <td>${h.total_donations}</td>
+          <td>${h.total_requests}</td>
+          <td style="display:flex;gap:6px">
+            <button class="btn btn-ghost btn-sm" onclick="editHospital(${h.hospital_id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteHospital(${h.hospital_id})">Del</button>
+          </td>
+        </tr>`).join('')}
+       </tbody></table>`
+    : '<div class="empty" style="padding:40px"><div class="empty-icon">🏥</div><p>No hospitals added</p></div>';
+}
+
+function editHospital(id) {
+  const h = hospitals.find(x => x.hospital_id === id);
+  if (!h) return;
+  editingId = id;
+  document.getElementById('hospitalModalTitle').textContent = 'Edit Hospital';
+  setVal({ h_name: h.name, h_city: h.city, h_state: h.state, h_phone: h.contact_phone, h_email: h.contact_email });
+  openModal('modalHospital');
+}
+
+async function saveHospital() {
+  const body = { name: g('h_name'), city: g('h_city'), state: g('h_state'), contact_phone: g('h_phone'), contact_email: g('h_email') };
+  if (!body.name || !body.city) return toast('Fill required fields', 'error');
+  if (editingId) {
+    await apiPost('/api/hospitals/' + editingId, body, 'PUT');
+  } else {
+    await apiPost('/api/hospitals', body);
+  }
+  closeModal('modalHospital');
+  loadHospitals();
+}
+
+async function deleteHospital(id) {
+  if (!confirm('Delete this hospital? This will fail if it has related records.')) return;
+  await apiPost('/api/hospitals/' + id, {}, 'DELETE');
+  loadHospitals();
+}
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+async function populateHospitalSelects() {
+  if (!hospitals.length) hospitals = await api('/api/hospitals');
+  ['dn_hospital','rq_hospital'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = hospitals.map(h => `<option value="${h.hospital_id}">${h.name}</option>`).join('');
+  });
+}
+
+async function populatePatientHospitalSelect() {
+  if (!hospitals.length) hospitals = await api('/api/hospitals');
+  const el = document.getElementById('pt_hospital');
+  if (!el) return;
+  el.innerHTML = '<option value="">— Select Hospital —</option>' +
+    hospitals.map(h => `<option value="${h.hospital_id}">${h.name}</option>`).join('');
+}
+
+async function api(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(await r.text());
+    return await r.json();
+  } catch (e) {
+    toast(e.message, 'error');
+    return [];
+  }
+}
+
+async function apiPost(url, body, method = 'POST') {
+  try {
+    const r = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: method !== 'DELETE' ? JSON.stringify(body) : undefined,
+    });
+    const data = await r.json();
+    if (!r.ok) { toast(data.error || 'Error', 'error'); return null; }
+    toast(data.message || 'Success', 'success');
+    return data;
+  } catch (e) {
+    toast(e.message, 'error');
+    return null;
+  }
+}
+
+function g(id) { const el = document.getElementById(id); return el ? el.value.trim() || null : null; }
+
+function setVal(map) {
+  for (const [id, val] of Object.entries(map)) {
+    const el = document.getElementById(id);
+    if (el) el.value = val ?? '';
+  }
+}
+
+function resetForm(ids) { ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); }
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editingId = null; }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+function fmtDate(str) {
+  if (!str) return '—';
+  return new Date(str).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function statusBadge(s) {
+  const map = { 'Available':'badge-green','Fulfilled':'badge-green','Used':'badge-gray',
+                'Reserved':'badge-blue','Pending':'badge-amber','Partially Fulfilled':'badge-amber',
+                'Expired':'badge-red','Discarded':'badge-red','Cancelled':'badge-gray' };
+  return map[s] || 'badge-gray';
+}
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+let _timers = {};
+function debounce(fn, ms) {
+  return (...args) => {
+    clearTimeout(_timers[fn]);
+    _timers[fn] = setTimeout(() => fn(...args), ms);
+  };
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>
